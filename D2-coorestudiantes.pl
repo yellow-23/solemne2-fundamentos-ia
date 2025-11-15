@@ -1,38 +1,63 @@
-% -------- Hechos de ejemplo --------
+% Desafío 2: Rompecabezas del Proyecto Universitario
+% Archivo: D2-coorestudiantes.pl
+
+:- use_module(library(lists)).
+
+% ----- Entidades (opcional, descriptivo) -----
 estudiante(ana).
-estudiante(benja).
-estudiante(carla).
+estudiante(bruno).
+estudiante(clara).
+estudiante(david).
 
-proyecto(p1, ia, 2).      % proyecto(Id, Area, CapacidadEstudiantes).
-proyecto(p2, robotica, 1).
+proyecto(ia).
+proyecto(blockchain).
+proyecto(ciberseguridad).
+proyecto(robotica).
 
-tutor(t1, ia).
-tutor(t2, robotica).
+tutor(lira).
+tutor(mesa).
+tutor(soto).
+tutor(vega).
 
-% -------- Asignación --------
-% asignacion(Estudiante, Proyecto, Tutor).
+/*
+Estructura de la solución:
+Sol = [sol(Estudiante, Proyecto, Tutor), ...]
+*/
 
-compatible(Proyecto, Tutor) :-
-    proyecto(Proyecto, Area, _),
-    tutor(Tutor, Area).
+resolver(Solucion) :-
+    % Estructura base: 4 estudiantes
+    Solucion = [
+        sol(ana,   PA, TA),
+        sol(bruno, PB, TB),
+        sol(clara, PC, TC),
+        sol(david, PD, TD)
+    ],
 
-% Regla: construir una lista de asignaciones para todos los estudiantes
-asignar_todos(Asignaciones) :-
-    findall(E, estudiante(E), Estudiantes),
-    asignar_estudiantes(Estudiantes, [], Asignaciones).
+    % Cada proyecto aparece una sola vez
+    permutation([ia, blockchain, ciberseguridad, robotica],
+                [PA, PB, PC, PD]),
 
-asignar_estudiantes([], Asig, Asig).
-asignar_estudiantes([E|Resto], Parcial, AsigFinal) :-
-    asignar_un_estudiante(E, Parcial, Parcial2),
-    asignar_estudiantes(Resto, Parcial2, AsigFinal).
+    % Cada tutor aparece una sola vez
+    permutation([lira, mesa, soto, vega],
+                [TA, TB, TC, TD]),
 
-asignar_un_estudiante(E, Parcial, [(E, P, T)|Parcial]) :-
-    proyecto(P, _, Cap),
-    compatible(P, T),
-    not(member((E, _, _), Parcial)),
-    cupo_disponible(P, Parcial, Cap).
+    % Pista 1 (directa): Clara está en Ciberseguridad
+    PC = ciberseguridad,
 
-cupo_disponible(P, Asig, Cap) :-
-    findall(E, member((E, P, _), Asig), Lista),
-    length(Lista, N),
-    N < Cap.
+    % Pista 2 (relacional): Robótica es tutorado por Soto
+    member(sol(_, robotica, soto), Solucion),
+
+    % Pista 3 (disyuntiva): Ana en IA o Blockchain
+    ( PA = ia ; PA = blockchain ),
+
+    % Pista 4 (directa): Mesa tutorando a Bruno
+    TB = mesa,
+
+    % Pista 5 (negación): Lira NO tutorando el proyecto de IA
+    \+ member(sol(_, ia, lira), Solucion).
+
+/*
+Ejemplo de uso en SWISH:
+
+?- resolver(Sol).
+*/
